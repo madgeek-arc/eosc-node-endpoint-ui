@@ -94,94 +94,96 @@
 
 <hr class="uk-margin">
 
-<h3>Add Capability</h3>
-<form class="uk-form-stacked" (ngSubmit)="addCap()">
+@if (this.authService.isAuthorized) {
+  <h3>Add Capability</h3>
+  <form class="uk-form-stacked" (ngSubmit)="addCap()">
 
-  <div class="uk-margin uk-width-1-2@m">
-    <select class="uk-select uk-border-rounded" [(ngModel)]="selectedType" (ngModelChange)="onTypeChange($event)" name="type" required>
-      <option value="" disabled selected>Select Capability Type</option>
-      @for (type of capabilityTypes; track type) {
-        <option [value]="type" [disabled]="isCapabilityTypeUsed(type)" [attr.uk-tooltip]="isCapabilityTypeUsed(type) ? 'Already added' : ''">
-          {{ type }}
-        </option>
+    <div class="uk-margin uk-width-1-2@m">
+      <select class="uk-select uk-border-rounded" [(ngModel)]="selectedType" (ngModelChange)="onTypeChange($event)" name="type" required>
+        <option value="" disabled selected>Select Capability Type</option>
+        @for (type of capabilityTypes; track type) {
+          <option [value]="type" [disabled]="isCapabilityTypeUsed(type)" [attr.uk-tooltip]="isCapabilityTypeUsed(type) ? 'Already added' : ''">
+            {{ type }}
+          </option>
+        }
+        <option value="__other__">Other (type your own...)</option>
+      </select>
+      @if (isCustomType) {
+        <input
+          class="uk-input uk-border-rounded uk-margin-small-top"
+          type="text"
+          placeholder="Enter custom capability type..."
+          [(ngModel)]="newCapability.capability_type"
+          name="customType"
+        />
       }
-      <option value="__other__">Other (type your own...)</option>
-    </select>
-    @if (isCustomType) {
-      <input
-        class="uk-input uk-border-rounded uk-margin-small-top"
-        type="text"
-        placeholder="Enter custom capability type..."
-        [(ngModel)]="newCapability.capability_type"
-        name="customType"
-      />
-    }
-  </div>
+    </div>
 
-  <div class="uk-margin uk-width-1-2@m">
-    <input class="uk-input uk-border-rounded" placeholder="Endpoint" [(ngModel)]="newCapability.endpoint" name="endpoint">
-  </div>
+    <div class="uk-margin uk-width-1-2@m">
+      <input class="uk-input uk-border-rounded" placeholder="Endpoint" [(ngModel)]="newCapability.endpoint" name="endpoint">
+    </div>
 
-  <div class="uk-margin uk-width-1-2@m">
-    <input class="uk-input uk-border-rounded" placeholder="Version" [(ngModel)]="newCapability.version" name="version">
-  </div>
+    <div class="uk-margin uk-width-1-2@m">
+      <input class="uk-input uk-border-rounded" placeholder="Version" [(ngModel)]="newCapability.version" name="version">
+    </div>
 
-  <div class="uk-margin uk-width-1-2@m">
-    <input class="uk-input uk-border-rounded" placeholder="API Specification" [(ngModel)]="newCapability.api_spec" name="apiSpec">
-  </div>
+    <div class="uk-margin uk-width-1-2@m">
+      <input class="uk-input uk-border-rounded" placeholder="API Specification" [(ngModel)]="newCapability.api_spec" name="apiSpec">
+    </div>
 
-  <div class="uk-margin uk-width-1-2@m">
-    <select class="uk-select uk-border-rounded"
-            [(ngModel)]="selectedProtocol"
-            (ngModelChange)="onProtocolChange($event)"
-            name="protocol">
-      <option value="" disabled selected>Select Protocol</option>
-      @for (val of protocols; track val) {
-        <option [value]="val">{{ val }}</option>
+    <div class="uk-margin uk-width-1-2@m">
+      <select class="uk-select uk-border-rounded"
+              [(ngModel)]="selectedProtocol"
+              (ngModelChange)="onProtocolChange($event)"
+              name="protocol">
+        <option value="" disabled selected>Select Protocol</option>
+        @for (val of protocols; track val) {
+          <option [value]="val">{{ val }}</option>
+        }
+        <option value="__other__">Other (type your own...)</option>
+      </select>
+      @if (isCustomProtocol) {
+        <input
+          class="uk-input uk-border-rounded uk-margin-small-top"
+          type="text"
+          placeholder="Enter custom protocol..."
+          [(ngModel)]="newCapability.protocol"
+          (ngModelChange)="newCapability.protocol = $event.toUpperCase()"
+          name="customProtocol"
+        />
       }
-      <option value="__other__">Other (type your own...)</option>
-    </select>
-    @if (isCustomProtocol) {
-      <input
-        class="uk-input uk-border-rounded uk-margin-small-top"
-        type="text"
-        placeholder="Enter custom protocol..."
-        [(ngModel)]="newCapability.protocol"
-        (ngModelChange)="newCapability.protocol = $event.toUpperCase()"
-        name="customProtocol"
-      />
-    }
-  </div>
+    </div>
 
-  <div class="uk-margin uk-width-1-2@m">
-    <select class="uk-select uk-border-rounded"
-            [(ngModel)]="selectedStatus"
-            (ngModelChange)="onStatusChange($event)"
-            name="status">
-      <option value="" disabled selected>Select Status</option>
-      @for (val of statuses; track val) {
-        <option [value]="val">{{ val }}</option>
+    <div class="uk-margin uk-width-1-2@m">
+      <select class="uk-select uk-border-rounded"
+              [(ngModel)]="selectedStatus"
+              (ngModelChange)="onStatusChange($event)"
+              name="status">
+        <option value="" disabled selected>Select Status</option>
+        @for (val of statuses; track val) {
+          <option [value]="val">{{ val }}</option>
+        }
+        <option value="__other__">Other (type your own...)</option>
+      </select>
+      @if (isCustomStatus) {
+        <input
+          class="uk-input uk-border-rounded uk-margin-small-top"
+          type="text"
+          placeholder="Enter custom status..."
+          [(ngModel)]="newCapability.status"
+          (ngModelChange)="newCapability.status = $event.toUpperCase()"
+          name="customStatus"
+        />
       }
-      <option value="__other__">Other (type your own...)</option>
-    </select>
-    @if (isCustomStatus) {
-      <input
-        class="uk-input uk-border-rounded uk-margin-small-top"
-        type="text"
-        placeholder="Enter custom status..."
-        [(ngModel)]="newCapability.status"
-        (ngModelChange)="newCapability.status = $event.toUpperCase()"
-        name="customStatus"
-      />
-    }
-  </div>
+    </div>
 
-  @if (this.authService.isAuthorized) {
     <button class="uk-button uk-button-primary uk-border-rounded" type="submit">Submit</button>
-  }
 
 
-</form>
+  </form>
+} @else {
+  <p class="uk-text-muted">Log in as an administrator to manage capabilities.</p>
+}
 
 <!-- Delete Modal -->
 <div id="delete-modal" uk-modal>
@@ -336,7 +338,7 @@
 </div>
 
 <button
-  *ngIf="data && data.capabilities && data.capabilities.length > 0"
+  *ngIf="authService.isAuthorized && data && data.capabilities && data.capabilities.length > 0"
   class="uk-button uk-button-primary uk-border-rounded scroll-to-form-btn"
   (click)="scrollToForm()"
   uk-tooltip="Add Capability"

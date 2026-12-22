@@ -127,7 +127,15 @@ export class CapabilitiesComponent implements OnInit {
 
   /** Add new capability */
   addCap() {
-    if (!this.newCapability.capability_type.trim() || !this.data) return;
+    if (!this.data) return;
+    const missing = [
+      !this.newCapability.capability_type.trim() && 'Capability Type',
+      !this.newCapability.endpoint.trim() && 'Endpoint',
+    ].filter(Boolean);
+    if (missing.length) {
+      this.showError(`${missing.join(' and ')} ${missing.length > 1 ? 'are' : 'is'} required.`);
+      return;
+    }
     if (this.isCapabilityTypeUsed(this.newCapability.capability_type)) {
       this.showError('This capability type is already added.');
       window.scrollTo(0, 0);
@@ -139,28 +147,22 @@ export class CapabilitiesComponent implements OnInit {
       capabilities: [...(this.data.capabilities ?? []), { ...this.newCapability }]
     };
 
-    // reset dropdown state
-    this.selectedProtocol = '';
-    this.selectedStatus = '';
-    this.isCustomProtocol = false;
-    this.isCustomStatus = false;
-
     this.capService.updateCapabilities(updatedData).subscribe({
       next: () => {
         this.loadCapabilities();
         this.selectedType = '';
         this.isCustomType = false;
         this.newCapability = { capability_type: '', endpoint: '', version: '', api_spec: '', protocol: '', status: '' };
+        this.resetProtocolStatusState();
         this.showSuccess('Capability added successfully!');
       },
       error: (err) => {
         console.error('Update failed', err);
-        this.showError('Failed to submit.');
+        this.showError('Failed to submit.', err, updatedData, updatedData.capabilities.length - 1);
       }
     });
 
     window.scrollTo(0, 0);
-    this.resetProtocolStatusState();
   }
 
   /** Open delete confirmation modal */
@@ -192,7 +194,7 @@ export class CapabilitiesComponent implements OnInit {
       },
       error: (err) => {
         console.error('Delete failed', err);
-        this.showError('Failed to delete.');
+        this.showError('Failed to delete.', err, updatedData);
         this.closeDeleteModal();
       }
     });
@@ -261,6 +263,10 @@ export class CapabilitiesComponent implements OnInit {
       )
     };
 
+    const editedIndex = (this.data.capabilities ?? []).findIndex(
+      c => c.capability_type === this.oldCapabilityType
+    );
+
     this.capService.updateCapabilities(updatedData).subscribe({
       next: () => {
         this.loadCapabilities();
@@ -269,7 +275,7 @@ export class CapabilitiesComponent implements OnInit {
       },
       error: (err) => {
         console.error('Update failed', err);
-        this.showError('Failed to save.');
+        this.showError('Failed to save.', err, updatedData, editedIndex);
         this.closeEditModal();
       }
     });
@@ -318,7 +324,7 @@ export class CapabilitiesComponent implements OnInit {
       },
       error: (err) => {
         console.error('Update failed', err);
-        this.showError('Failed to update node endpoint.');
+        this.showError('Failed to update node endpoint.', err);
       }
     });
   }
@@ -356,9 +362,43 @@ export class CapabilitiesComponent implements OnInit {
     setTimeout(() => (this.success = null), 5000);
   }
 
-  private showError(msg: string) {
-    this.error = msg;
+  /** shows the back end's reason in plain words if there is one, otherwise the fallback message */
+  private showError(
+    fallback: string,
+    err?: { error?: { detail?: string } },
+    sent?: CapabilitiesObject,
+    submittedIndex?: number
+  ) {
+    const detail = err?.error?.detail;
+    this.error = detail ? this.describe(detail, sent, submittedIndex) : fallback;
+    window.scrollTo(0, 0);
     setTimeout(() => (this.error = null), 5000);
+  }
+
+  /** turns e.g. "capabilities[1].endpoint is required" into "Endpoint is required (AAI)." */
+  private describe(detail: string, sent?: CapabilitiesObject, submittedIndex?: number): string {
+    const match = /^(?:capabilities\[(\d+)\]\.)?(\w+) (is required|must not be empty|repeats)/.exec(detail);
+    if (!match) return detail;
+
+    const [, index, field, problem] = match;
+    const labels: Record<string, string> = {
+      node_endpoint: 'Node Endpoint',
+      capability_type: 'Capability Type',
+      endpoint: 'Endpoint',
+      version: 'Version',
+      api_spec: 'API Specification',
+      protocol: 'Protocol',
+      status: 'Status'
+    };
+    const label = labels[field] ?? field;
+
+    // name the capability only when it is not the one the user just submitted
+    const type = index === undefined ? '' : sent?.capabilities[Number(index)]?.capability_type;
+    const where = type && Number(index) !== submittedIndex ? ` (${type})` : '';
+
+    if (problem === 'repeats') return `This capability type is already added${where}.`;
+    if (problem === 'must not be empty') return `${label} cannot be blank${where}.`;
+    return `${label} is required${where}.`;
   }
 
   /** scroll helper */
