@@ -51,48 +51,44 @@ export class CapabilitiesComponent implements OnInit {
   selectedType = '';
   isCustomType = false;
 
-  selectedEditType = '';
-  isCustomEditType = false;
-
   selectedProtocol = '';
   isCustomProtocol = false;
 
   selectedStatus = '';
   isCustomStatus = false;
 
+  // the edit popup keeps its own dropdown state, so it never touches the add form
+  editProtocol = '';
+  isCustomEditProtocol = false;
+
+  editStatus = '';
+  isCustomEditStatus = false;
+
   onTypeChange(value: string) {
     this.isCustomType = value === '__other__';
     this.newCapability.capability_type = this.isCustomType ? '' : value;
   }
 
-  onEditTypeChange(value: string) {
-    if (!this.selectedCapability) return;
-    this.isCustomEditType = value === '__other__';
-    this.selectedCapability.capability_type = this.isCustomEditType ? '' : value;
-  }
-
   onProtocolChange(value: string) {
-    if (value === '__other__') {
-      this.isCustomProtocol = true;
-      this.newCapability.protocol = '';
-      if (this.selectedCapability) this.selectedCapability.protocol = '';
-    } else {
-      this.isCustomProtocol = false;
-      this.newCapability.protocol = value;
-      if (this.selectedCapability) this.selectedCapability.protocol = value;
-    }
+    this.isCustomProtocol = value === '__other__';
+    this.newCapability.protocol = this.isCustomProtocol ? '' : value;
   }
 
   onStatusChange(value: string) {
-    if (value === '__other__') {
-      this.isCustomStatus = true;
-      this.newCapability.status = '';
-      if (this.selectedCapability) this.selectedCapability.status = '';
-    } else {
-      this.isCustomStatus = false;
-      this.newCapability.status = value;
-      if (this.selectedCapability) this.selectedCapability.status = value;
-    }
+    this.isCustomStatus = value === '__other__';
+    this.newCapability.status = this.isCustomStatus ? '' : value;
+  }
+
+  onEditProtocolChange(value: string) {
+    if (!this.selectedCapability) return;
+    this.isCustomEditProtocol = value === '__other__';
+    this.selectedCapability.protocol = this.isCustomEditProtocol ? '' : value;
+  }
+
+  onEditStatusChange(value: string) {
+    if (!this.selectedCapability) return;
+    this.isCustomEditStatus = value === '__other__';
+    this.selectedCapability.status = this.isCustomEditStatus ? '' : value;
   }
 
   constructor(protected authService: AuthService, private capService: CapabilitiesService) {}
@@ -215,27 +211,13 @@ export class CapabilitiesComponent implements OnInit {
     this.selectedCapability = { ...cap }; // make a copy
     this.oldCapabilityType = cap.capability_type; // store original type
 
-    // Pre-populate type dropdown
-    this.isCustomEditType = !this.capabilityTypes.includes(cap.capability_type);
-    this.selectedEditType = this.isCustomEditType ? '__other__' : cap.capability_type;
-
     // Pre-populate protocol dropdown
-    if (this.protocols.includes(cap.protocol)) {
-      this.selectedProtocol = cap.protocol;
-      this.isCustomProtocol = false;
-    } else {
-      this.selectedProtocol = '__other__';
-      this.isCustomProtocol = true;
-    }
+    this.isCustomEditProtocol = !this.protocols.includes(cap.protocol);
+    this.editProtocol = this.isCustomEditProtocol ? '__other__' : cap.protocol;
 
     // Pre-populate status dropdown
-    if (this.statuses.includes(cap.status)) {
-      this.selectedStatus = cap.status;
-      this.isCustomStatus = false;
-    } else {
-      this.selectedStatus = '__other__';
-      this.isCustomStatus = true;
-    }
+    this.isCustomEditStatus = !this.statuses.includes(cap.status);
+    this.editStatus = this.isCustomEditStatus ? '__other__' : cap.status;
 
     const modal = document.getElementById('edit-modal');
     if (modal) {
@@ -247,13 +229,6 @@ export class CapabilitiesComponent implements OnInit {
   /** Save changes from modal */
   saveEdit() {
     if (!this.selectedCapability || !this.data || !this.oldCapabilityType) return;
-    if (this.isCapabilityTypeUsedInEdit(this.selectedCapability.capability_type)) {
-      this.showError('This capability type is already added.');
-      this.closeEditModal();
-      window.scrollTo(0, 0);
-      return;
-    }
-
     const updatedData: CapabilitiesObject = {
       ...this.data,
       capabilities: (this.data.capabilities ?? []).map(c =>
@@ -279,16 +254,9 @@ export class CapabilitiesComponent implements OnInit {
         this.closeEditModal();
       }
     });
-
-    this.resetProtocolStatusState();
   }
 
   closeEditModal() {
-    // reset dropdown state
-    this.selectedProtocol = '';
-    this.selectedStatus = '';
-    this.isCustomProtocol = false;
-    this.isCustomStatus = false;
     this.selectedCapability = null;
     this.oldCapabilityType = null;
     const modal = document.getElementById('edit-modal');
@@ -296,7 +264,6 @@ export class CapabilitiesComponent implements OnInit {
       // @ts-ignore
       UIkit.modal(modal).hide();
     }
-    this.resetProtocolStatusState();
   }
 
   /** node_endpoint */
@@ -332,13 +299,6 @@ export class CapabilitiesComponent implements OnInit {
   /** helper methods to check if a capability type is used */
   isCapabilityTypeUsed(option: string): boolean {
     return this.data?.capabilities?.some(cap => this.sameType(cap.capability_type, option)) ?? false;
-  }
-
-  isCapabilityTypeUsedInEdit(option: string): boolean {
-    // Allow the current capability type being edited
-    if (this.oldCapabilityType && this.sameType(this.oldCapabilityType, option)) return false;
-    // Disable others that are already used
-    return this.isCapabilityTypeUsed(option);
   }
 
   /** matches the back end rule: ignore case and surrounding spaces */

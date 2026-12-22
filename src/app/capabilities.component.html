@@ -246,24 +246,7 @@
 
       <div class="uk-margin">
         <label class="uk-form-label" for="editType">Capability Type</label>
-        <select class="uk-select uk-border-rounded" [(ngModel)]="selectedEditType" (ngModelChange)="onEditTypeChange($event)" name="editType" required>
-          <option value="" disabled selected>Select Capability Type</option>
-          @for (type of capabilityTypes; track type) {
-            <option [value]="type" [disabled]="isCapabilityTypeUsedInEdit(type)">
-              {{ type }}
-            </option>
-          }
-          <option value="__other__">Other (type your own...)</option>
-        </select>
-        @if (isCustomEditType) {
-          <input
-            class="uk-input uk-border-rounded uk-margin-small-top"
-            type="text"
-            placeholder="Enter custom capability type..."
-            [(ngModel)]="selectedCapability.capability_type"
-            name="editCustomType"
-          />
-        }
+        <input id="editType" class="uk-input uk-border-rounded" [value]="selectedCapability.capability_type" name="editType" readonly disabled>
       </div>
 
       <div class="uk-margin">
@@ -284,16 +267,16 @@
       <div class="uk-margin">
         <label class="uk-form-label" for="editApiSpec">Protocol</label>
         <select class="uk-select uk-border-rounded"
-                [(ngModel)]="selectedProtocol"
-                (ngModelChange)="onProtocolChange($event)"
-                name="protocol">
+                [(ngModel)]="editProtocol"
+                (ngModelChange)="onEditProtocolChange($event)"
+                name="editProtocol">
           <option value="" disabled>Select Protocol</option>
           @for (val of protocols; track val) {
             <option [value]="val">{{ val }}</option>
           }
           <option value="__other__">Other (type your own...)</option>
         </select>
-        @if (isCustomProtocol) {
+        @if (isCustomEditProtocol) {
           <input
             class="uk-input uk-border-rounded uk-margin-small-top"
             type="text"
@@ -308,16 +291,16 @@
       <div class="uk-margin">
         <label class="uk-form-label" for="editApiSpec">Status</label>
         <select class="uk-select uk-border-rounded"
-                [(ngModel)]="selectedStatus"
-                (ngModelChange)="onStatusChange($event)"
-                name="status">
+                [(ngModel)]="editStatus"
+                (ngModelChange)="onEditStatusChange($event)"
+                name="editStatus">
           <option value="" disabled>Select Status</option>
           @for (val of statuses; track val) {
             <option [value]="val">{{ val }}</option>
           }
           <option value="__other__">Other (type your own...)</option>
         </select>
-        @if (isCustomStatus) {
+        @if (isCustomEditStatus) {
           <input
             class="uk-input uk-border-rounded uk-margin-small-top"
             type="text"
