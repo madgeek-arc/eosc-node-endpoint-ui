@@ -48,11 +48,28 @@ export class CapabilitiesComponent implements OnInit {
     'UNAVAILABLE'
   ];
 
+  selectedType = '';
+  isCustomType = false;
+
+  selectedEditType = '';
+  isCustomEditType = false;
+
   selectedProtocol = '';
   isCustomProtocol = false;
 
   selectedStatus = '';
   isCustomStatus = false;
+
+  onTypeChange(value: string) {
+    this.isCustomType = value === '__other__';
+    this.newCapability.capability_type = this.isCustomType ? '' : value;
+  }
+
+  onEditTypeChange(value: string) {
+    if (!this.selectedCapability) return;
+    this.isCustomEditType = value === '__other__';
+    this.selectedCapability.capability_type = this.isCustomEditType ? '' : value;
+  }
 
   onProtocolChange(value: string) {
     if (value === '__other__') {
@@ -110,7 +127,12 @@ export class CapabilitiesComponent implements OnInit {
 
   /** Add new capability */
   addCap() {
-    if (!this.newCapability.capability_type || !this.data) return;
+    if (!this.newCapability.capability_type.trim() || !this.data) return;
+    if (this.isCapabilityTypeUsed(this.newCapability.capability_type)) {
+      this.showError('This capability type is already added.');
+      window.scrollTo(0, 0);
+      return;
+    }
 
     const updatedData: CapabilitiesObject = {
       ...this.data,
@@ -126,6 +148,8 @@ export class CapabilitiesComponent implements OnInit {
     this.capService.updateCapabilities(updatedData).subscribe({
       next: () => {
         this.loadCapabilities();
+        this.selectedType = '';
+        this.isCustomType = false;
         this.newCapability = { capability_type: '', endpoint: '', version: '', api_spec: '', protocol: '', status: '' };
         this.showSuccess('Capability added successfully!');
       },
@@ -189,6 +213,10 @@ export class CapabilitiesComponent implements OnInit {
     this.selectedCapability = { ...cap }; // make a copy
     this.oldCapabilityType = cap.capability_type; // store original type
 
+    // Pre-populate type dropdown
+    this.isCustomEditType = !this.capabilityTypes.includes(cap.capability_type);
+    this.selectedEditType = this.isCustomEditType ? '__other__' : cap.capability_type;
+
     // Pre-populate protocol dropdown
     if (this.protocols.includes(cap.protocol)) {
       this.selectedProtocol = cap.protocol;
@@ -217,6 +245,12 @@ export class CapabilitiesComponent implements OnInit {
   /** Save changes from modal */
   saveEdit() {
     if (!this.selectedCapability || !this.data || !this.oldCapabilityType) return;
+    if (this.isCapabilityTypeUsedInEdit(this.selectedCapability.capability_type)) {
+      this.showError('This capability type is already added.');
+      this.closeEditModal();
+      window.scrollTo(0, 0);
+      return;
+    }
 
     const updatedData: CapabilitiesObject = {
       ...this.data,
@@ -291,14 +325,19 @@ export class CapabilitiesComponent implements OnInit {
 
   /** helper methods to check if a capability type is used */
   isCapabilityTypeUsed(option: string): boolean {
-    return <boolean>this.data?.capabilities.some(cap => cap.capability_type === option);
+    return this.data?.capabilities?.some(cap => this.sameType(cap.capability_type, option)) ?? false;
   }
 
   isCapabilityTypeUsedInEdit(option: string): boolean {
     // Allow the current capability type being edited
-    if (this.selectedCapability?.capability_type === option) return false;
+    if (this.oldCapabilityType && this.sameType(this.oldCapabilityType, option)) return false;
     // Disable others that are already used
-    return this.data?.capabilities?.some(cap => cap.capability_type === option) || false;
+    return this.isCapabilityTypeUsed(option);
+  }
+
+  /** matches the back end rule: ignore case and surrounding spaces */
+  private sameType(a: string, b: string): boolean {
+    return a?.trim().toLowerCase() === b?.trim().toLowerCase();
   }
 
   /** resets protocol and status fields */
