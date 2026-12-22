@@ -1,3 +1,4 @@
 {
-  "apiBaseUrl": "/api"
+  "apiBaseUrl": "/api",
+  "vocabulariesUrl": "https://raw.githubusercontent.com/madgeek-arc/eosc-node-endpoint-vocabularies/main/v1/vocabularies.json"
 }

@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { CapabilitiesService, Capability, CapabilitiesObject } from './capabilities.service';
+import { CapabilitiesService, Capability, CapabilitiesObject, VocabularyTerm } from './capabilities.service';
 import {AuthService} from './authentication.service.component';
 
 @Component({
@@ -94,7 +94,26 @@ export class CapabilitiesComponent implements OnInit {
   constructor(protected authService: AuthService, private capService: CapabilitiesService) {}
 
   ngOnInit() {
+    this.loadVocabularies();
     this.loadCapabilities();
+  }
+
+  /** replaces the built-in lists with the central ones; the built-in lists remain the fallback */
+  loadVocabularies() {
+    this.capService.getVocabularies().subscribe({
+      next: (res) => {
+        this.capabilityTypes = this.termValues(res?.capability_type, this.capabilityTypes);
+        this.protocols = this.termValues(res?.protocol, this.protocols);
+        this.statuses = this.termValues(res?.status, this.statuses);
+      },
+      error: (err) => console.warn('Could not load vocabularies, using the built-in lists', err)
+    });
+  }
+
+  private termValues(terms: VocabularyTerm[] | undefined, fallback: string[]): string[] {
+    if (!Array.isArray(terms)) return fallback;
+    const values = terms.filter(t => t?.value && !t.deprecated).map(t => t.value);
+    return values.length ? values : fallback;
   }
 
   isUrl(value: string): boolean {

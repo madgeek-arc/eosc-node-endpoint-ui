@@ -1,6 +1,6 @@
 import {inject, Injectable} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
-import {Observable} from 'rxjs';
+import {EMPTY, Observable} from 'rxjs';
 import {AppConfigService} from './app-config.service';
 
 export interface Capability {
@@ -18,6 +18,18 @@ export interface CapabilitiesObject {
   capabilities: Capability[];
 }
 
+export interface VocabularyTerm {
+  value: string;
+  description?: string;
+  deprecated?: boolean;
+}
+
+export interface Vocabularies {
+  capability_type?: VocabularyTerm[];
+  protocol?: VocabularyTerm[];
+  status?: VocabularyTerm[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class CapabilitiesService {
 
@@ -26,6 +38,12 @@ export class CapabilitiesService {
 
   getCapabilities() {
     return this.http.get<CapabilitiesObject>(`${this.appConfig.apiBaseUrl}/endpoint`);
+  }
+
+  /** the central lists of suggested values, or nothing if no URL is configured */
+  getVocabularies(): Observable<Vocabularies> {
+    const url = this.appConfig.vocabulariesUrl;
+    return url ? this.http.get<Vocabularies>(url) : EMPTY;
   }
 
   updateCapabilities(capabilitiesObject: CapabilitiesObject): Observable<unknown> {

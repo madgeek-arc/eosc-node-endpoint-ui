@@ -82,6 +82,7 @@ The image supports runtime configuration through environment variables:
 | `API_BASE_URL` | `/api` | Public backend base URL used by Angular requests |
 | `LOGIN_URL` | `${API_BASE_URL}/oauth2/authorization/eosc` | Optional explicit login endpoint |
 | `LOGOUT_URL` | `${API_BASE_URL}/logout` | Optional explicit logout endpoint |
+| `VOCABULARIES_URL` | The central file | Optional override for the [vocabularies](#vocabularies) address |
 
 Run the image behind a reverse proxy:
 
@@ -121,7 +122,8 @@ default runtime config is:
 
 ```json
 {
-  "apiBaseUrl": "/api"
+  "apiBaseUrl": "/api",
+  "vocabulariesUrl": "https://raw.githubusercontent.com/madgeek-arc/eosc-node-endpoint-vocabularies/main/v1/vocabularies.json"
 }
 ```
 
@@ -140,6 +142,21 @@ base href and `config.json` beside it:
   "apiBaseUrl": "/api"
 }
 ```
+
+## Vocabularies
+
+The suggested values in the capability type, protocol and status dropdowns come from one central file, maintained in `eosc-node-endpoint-vocabularies`. Users can also type their own values.
+
+Nodes do not host or copy this file, and need no configuration to use it. The UI loads it from this address by default:
+
+```text
+https://raw.githubusercontent.com/madgeek-arc/eosc-node-endpoint-vocabularies/main/v1/vocabularies.json
+```
+
+To use another address, set `VOCABULARIES_URL` in Docker, or `vocabulariesUrl` in `config.json` otherwise.
+
+The UI uses its built-in lists if the file cannot be loaded; a failed load is reported only in the browser console.
+A list that is missing or empty in the file also falls back to the built-in one. The built-in lists do not follow later changes to the file.
 
 ## Production Deployment
 
