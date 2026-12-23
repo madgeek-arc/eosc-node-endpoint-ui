@@ -4,6 +4,7 @@ export interface RuntimeConfig {
   apiBaseUrl?: string;
   loginUrl?: string;
   logoutUrl?: string;
+  vocabulariesUrl?: string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -11,7 +12,8 @@ export class AppConfigService {
   private config: Required<RuntimeConfig> = {
     apiBaseUrl: '/api',
     loginUrl: '/api/oauth2/authorization/eosc',
-    logoutUrl: '/api/logout'
+    logoutUrl: '/api/logout',
+    vocabulariesUrl: 'https://raw.githubusercontent.com/madgeek-arc/eosc-node-endpoint-vocabularies/main/v1/vocabularies.json'
   };
 
   async load(): Promise<void> {
@@ -27,7 +29,8 @@ export class AppConfigService {
     this.config = {
       apiBaseUrl,
       loginUrl: runtimeConfig.loginUrl ?? `${apiBaseUrl}/oauth2/authorization/eosc`,
-      logoutUrl: runtimeConfig.logoutUrl ?? `${apiBaseUrl}/logout`
+      logoutUrl: runtimeConfig.logoutUrl ?? `${apiBaseUrl}/logout`,
+      vocabulariesUrl: runtimeConfig.vocabulariesUrl || this.config.vocabulariesUrl
     };
   }
 
@@ -41,6 +44,10 @@ export class AppConfigService {
 
   get logoutUrl(): string {
     return this.config.logoutUrl;
+  }
+
+  get vocabulariesUrl(): string {
+    return this.config.vocabulariesUrl;
   }
 
   private normalizeBaseUrl(url: string): string {

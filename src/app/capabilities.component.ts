@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { CapabilitiesService, Capability, CapabilitiesObject } from './capabilities.service';
+import { CapabilitiesService, Capability, CapabilitiesObject, VocabularyTerm } from './capabilities.service';
 import {AuthService} from './authentication.service.component';
 
 @Component({
@@ -48,40 +48,72 @@ export class CapabilitiesComponent implements OnInit {
     'UNAVAILABLE'
   ];
 
+  selectedType = '';
+  isCustomType = false;
+
   selectedProtocol = '';
   isCustomProtocol = false;
 
   selectedStatus = '';
   isCustomStatus = false;
 
+  // the edit popup keeps its own dropdown state, so it never touches the add form
+  editProtocol = '';
+  isCustomEditProtocol = false;
+
+  editStatus = '';
+  isCustomEditStatus = false;
+
+  onTypeChange(value: string) {
+    this.isCustomType = value === '__other__';
+    this.newCapability.capability_type = this.isCustomType ? '' : value;
+  }
+
   onProtocolChange(value: string) {
-    if (value === '__other__') {
-      this.isCustomProtocol = true;
-      this.newCapability.protocol = '';
-      if (this.selectedCapability) this.selectedCapability.protocol = '';
-    } else {
-      this.isCustomProtocol = false;
-      this.newCapability.protocol = value;
-      if (this.selectedCapability) this.selectedCapability.protocol = value;
-    }
+    this.isCustomProtocol = value === '__other__';
+    this.newCapability.protocol = this.isCustomProtocol ? '' : value;
   }
 
   onStatusChange(value: string) {
-    if (value === '__other__') {
-      this.isCustomStatus = true;
-      this.newCapability.status = '';
-      if (this.selectedCapability) this.selectedCapability.status = '';
-    } else {
-      this.isCustomStatus = false;
-      this.newCapability.status = value;
-      if (this.selectedCapability) this.selectedCapability.status = value;
-    }
+    this.isCustomStatus = value === '__other__';
+    this.newCapability.status = this.isCustomStatus ? '' : value;
+  }
+
+  onEditProtocolChange(value: string) {
+    if (!this.selectedCapability) return;
+    this.isCustomEditProtocol = value === '__other__';
+    this.selectedCapability.protocol = this.isCustomEditProtocol ? '' : value;
+  }
+
+  onEditStatusChange(value: string) {
+    if (!this.selectedCapability) return;
+    this.isCustomEditStatus = value === '__other__';
+    this.selectedCapability.status = this.isCustomEditStatus ? '' : value;
   }
 
   constructor(protected authService: AuthService, private capService: CapabilitiesService) {}
 
   ngOnInit() {
+    this.loadVocabularies();
     this.loadCapabilities();
+  }
+
+  /** replaces the built-in lists with the central ones; the built-in lists remain the fallback */
+  loadVocabularies() {
+    this.capService.getVocabularies().subscribe({
+      next: (res) => {
+        this.capabilityTypes = this.termValues(res?.capability_type, this.capabilityTypes);
+        this.protocols = this.termValues(res?.protocol, this.protocols);
+        this.statuses = this.termValues(res?.status, this.statuses);
+      },
+      error: (err) => console.warn('Could not load vocabularies, using the built-in lists', err)
+    });
+  }
+
+  private termValues(terms: VocabularyTerm[] | undefined, fallback: string[]): string[] {
+    if (!Array.isArray(terms)) return fallback;
+    const values = terms.filter(t => t?.value && !t.deprecated).map(t => t.value);
+    return values.length ? values : fallback;
   }
 
   isUrl(value: string): boolean {
@@ -110,33 +142,42 @@ export class CapabilitiesComponent implements OnInit {
 
   /** Add new capability */
   addCap() {
-    if (!this.newCapability.capability_type || !this.data) return;
+    if (!this.data) return;
+    const missing = [
+      !this.newCapability.capability_type.trim() && 'Capability Type',
+      !this.newCapability.endpoint.trim() && 'Endpoint',
+    ].filter(Boolean);
+    if (missing.length) {
+      this.showError(`${missing.join(' and ')} ${missing.length > 1 ? 'are' : 'is'} required.`);
+      return;
+    }
+    if (this.isCapabilityTypeUsed(this.newCapability.capability_type)) {
+      this.showError('This capability type is already added.');
+      window.scrollTo(0, 0);
+      return;
+    }
 
     const updatedData: CapabilitiesObject = {
       ...this.data,
       capabilities: [...(this.data.capabilities ?? []), { ...this.newCapability }]
     };
 
-    // reset dropdown state
-    this.selectedProtocol = '';
-    this.selectedStatus = '';
-    this.isCustomProtocol = false;
-    this.isCustomStatus = false;
-
     this.capService.updateCapabilities(updatedData).subscribe({
       next: () => {
         this.loadCapabilities();
+        this.selectedType = '';
+        this.isCustomType = false;
         this.newCapability = { capability_type: '', endpoint: '', version: '', api_spec: '', protocol: '', status: '' };
+        this.resetProtocolStatusState();
         this.showSuccess('Capability added successfully!');
       },
       error: (err) => {
         console.error('Update failed', err);
-        this.showError('Failed to submit.');
+        this.showError('Failed to submit.', err, updatedData, updatedData.capabilities.length - 1);
       }
     });
 
     window.scrollTo(0, 0);
-    this.resetProtocolStatusState();
   }
 
   /** Open delete confirmation modal */
@@ -168,7 +209,7 @@ export class CapabilitiesComponent implements OnInit {
       },
       error: (err) => {
         console.error('Delete failed', err);
-        this.showError('Failed to delete.');
+        this.showError('Failed to delete.', err, updatedData);
         this.closeDeleteModal();
       }
     });
@@ -190,22 +231,12 @@ export class CapabilitiesComponent implements OnInit {
     this.oldCapabilityType = cap.capability_type; // store original type
 
     // Pre-populate protocol dropdown
-    if (this.protocols.includes(cap.protocol)) {
-      this.selectedProtocol = cap.protocol;
-      this.isCustomProtocol = false;
-    } else {
-      this.selectedProtocol = '__other__';
-      this.isCustomProtocol = true;
-    }
+    this.isCustomEditProtocol = !this.protocols.includes(cap.protocol);
+    this.editProtocol = this.isCustomEditProtocol ? '__other__' : cap.protocol;
 
     // Pre-populate status dropdown
-    if (this.statuses.includes(cap.status)) {
-      this.selectedStatus = cap.status;
-      this.isCustomStatus = false;
-    } else {
-      this.selectedStatus = '__other__';
-      this.isCustomStatus = true;
-    }
+    this.isCustomEditStatus = !this.statuses.includes(cap.status);
+    this.editStatus = this.isCustomEditStatus ? '__other__' : cap.status;
 
     const modal = document.getElementById('edit-modal');
     if (modal) {
@@ -217,7 +248,6 @@ export class CapabilitiesComponent implements OnInit {
   /** Save changes from modal */
   saveEdit() {
     if (!this.selectedCapability || !this.data || !this.oldCapabilityType) return;
-
     const updatedData: CapabilitiesObject = {
       ...this.data,
       capabilities: (this.data.capabilities ?? []).map(c =>
@@ -227,6 +257,10 @@ export class CapabilitiesComponent implements OnInit {
       )
     };
 
+    const editedIndex = (this.data.capabilities ?? []).findIndex(
+      c => c.capability_type === this.oldCapabilityType
+    );
+
     this.capService.updateCapabilities(updatedData).subscribe({
       next: () => {
         this.loadCapabilities();
@@ -235,20 +269,13 @@ export class CapabilitiesComponent implements OnInit {
       },
       error: (err) => {
         console.error('Update failed', err);
-        this.showError('Failed to save.');
+        this.showError('Failed to save.', err, updatedData, editedIndex);
         this.closeEditModal();
       }
     });
-
-    this.resetProtocolStatusState();
   }
 
   closeEditModal() {
-    // reset dropdown state
-    this.selectedProtocol = '';
-    this.selectedStatus = '';
-    this.isCustomProtocol = false;
-    this.isCustomStatus = false;
     this.selectedCapability = null;
     this.oldCapabilityType = null;
     const modal = document.getElementById('edit-modal');
@@ -256,7 +283,6 @@ export class CapabilitiesComponent implements OnInit {
       // @ts-ignore
       UIkit.modal(modal).hide();
     }
-    this.resetProtocolStatusState();
   }
 
   /** node_endpoint */
@@ -284,21 +310,19 @@ export class CapabilitiesComponent implements OnInit {
       },
       error: (err) => {
         console.error('Update failed', err);
-        this.showError('Failed to update node endpoint.');
+        this.showError('Failed to update node endpoint.', err);
       }
     });
   }
 
   /** helper methods to check if a capability type is used */
   isCapabilityTypeUsed(option: string): boolean {
-    return <boolean>this.data?.capabilities.some(cap => cap.capability_type === option);
+    return this.data?.capabilities?.some(cap => this.sameType(cap.capability_type, option)) ?? false;
   }
 
-  isCapabilityTypeUsedInEdit(option: string): boolean {
-    // Allow the current capability type being edited
-    if (this.selectedCapability?.capability_type === option) return false;
-    // Disable others that are already used
-    return this.data?.capabilities?.some(cap => cap.capability_type === option) || false;
+  /** matches the back end rule: ignore case and surrounding spaces */
+  private sameType(a: string, b: string): boolean {
+    return a?.trim().toLowerCase() === b?.trim().toLowerCase();
   }
 
   /** resets protocol and status fields */
@@ -317,9 +341,43 @@ export class CapabilitiesComponent implements OnInit {
     setTimeout(() => (this.success = null), 5000);
   }
 
-  private showError(msg: string) {
-    this.error = msg;
+  /** shows the back end's reason in plain words if there is one, otherwise the fallback message */
+  private showError(
+    fallback: string,
+    err?: { error?: { detail?: string } },
+    sent?: CapabilitiesObject,
+    submittedIndex?: number
+  ) {
+    const detail = err?.error?.detail;
+    this.error = detail ? this.describe(detail, sent, submittedIndex) : fallback;
+    window.scrollTo(0, 0);
     setTimeout(() => (this.error = null), 5000);
+  }
+
+  /** turns e.g. "capabilities[1].endpoint is required" into "Endpoint is required (AAI)." */
+  private describe(detail: string, sent?: CapabilitiesObject, submittedIndex?: number): string {
+    const match = /^(?:capabilities\[(\d+)\]\.)?(\w+) (is required|must not be empty|repeats)/.exec(detail);
+    if (!match) return detail;
+
+    const [, index, field, problem] = match;
+    const labels: Record<string, string> = {
+      node_endpoint: 'Node Endpoint',
+      capability_type: 'Capability Type',
+      endpoint: 'Endpoint',
+      version: 'Version',
+      api_spec: 'API Specification',
+      protocol: 'Protocol',
+      status: 'Status'
+    };
+    const label = labels[field] ?? field;
+
+    // name the capability only when it is not the one the user just submitted
+    const type = index === undefined ? '' : sent?.capabilities[Number(index)]?.capability_type;
+    const where = type && Number(index) !== submittedIndex ? ` (${type})` : '';
+
+    if (problem === 'repeats') return `This capability type is already added${where}.`;
+    if (problem === 'must not be empty') return `${label} cannot be blank${where}.`;
+    return `${label} is required${where}.`;
   }
 
   /** scroll helper */

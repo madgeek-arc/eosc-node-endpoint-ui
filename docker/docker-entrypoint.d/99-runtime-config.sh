@@ -5,6 +5,7 @@ APP_BASE_HREF="${APP_BASE_HREF:-/}"
 API_BASE_URL="${API_BASE_URL:-/api}"
 LOGIN_URL="${LOGIN_URL:-}"
 LOGOUT_URL="${LOGOUT_URL:-}"
+VOCABULARIES_URL="${VOCABULARIES_URL:-https://raw.githubusercontent.com/madgeek-arc/eosc-node-endpoint-vocabularies/main/v1/vocabularies.json}"
 WEB_ROOT="${WEB_ROOT:-/usr/share/nginx/html}"
 
 case "$APP_BASE_HREF" in
@@ -39,6 +40,7 @@ cat > "$WEB_ROOT/config.json" <<EOF
 {
   "apiBaseUrl": "$(escape_json_string "$API_BASE_URL")",
   "loginUrl": "$(escape_json_string "$LOGIN_URL")",
-  "logoutUrl": "$(escape_json_string "$LOGOUT_URL")"
+  "logoutUrl": "$(escape_json_string "$LOGOUT_URL")",
+  "vocabulariesUrl": "$(escape_json_string "$VOCABULARIES_URL")"
 }
 EOF
